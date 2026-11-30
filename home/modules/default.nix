@@ -41,6 +41,7 @@
     ./theme.nix
     ./xresources.nix
     ./yq.nix
+    ./zoom.nix
   ];
 
   home.username = "jb";
