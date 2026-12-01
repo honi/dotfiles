@@ -8,6 +8,7 @@
       ".devenv/"
       "devenv.lock"
       "devenv.nix"
+      "devenv.yaml"
       ".playwright-cli/"
     ];
     settings = {
