@@ -10,6 +10,7 @@
     ./claude-code.nix
     ./claude-options.nix
     ./dev.nix
+    ./dim-inactive.nix
     ./direnv.nix
     ./disk-space-check.nix
     ./display.nix
