@@ -29,6 +29,7 @@
     ./night-light.nix
     ./nix.nix
     ./playwright-cli.nix
+    ./review.nix
     ./ripgrep.nix
     ./screenshots.nix
     ./session.nix
