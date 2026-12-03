@@ -32,13 +32,23 @@
     # for commits not pulled, as of the last fetch (the prompt never touches
     # the network). It is yellow while files are changed or untracked, else
     # light grey with such commits, else the prompt's grey.
-    # PROMPT_DIRTRIM keeps \w to three components (the rest shows as "...").
+    # PROMPT_DIRTRIM keeps \w to three components (the rest shows as "..."),
+    # or to two or one when more would run past 32 characters; the last
+    # component always shows whole.
     # The terminal title is set to user@host: dir.
     initExtra = ''
-      PROMPT_DIRTRIM=3
       __set_prompt() {
         local grey='\[\e[38;5;245m\]' light='\[\e[38;5;251m\]' yellow='\[\e[33m\]' purple='\[\e[1;38;2;189;147;249m\]'
         local reset='\[\e[0m\]' title= branch= ahead= behind= dirty= line= git= counts= color=
+        local dir=''${PWD/#$HOME/\~} shown=
+        shown=''${dir##*/}
+        PROMPT_DIRTRIM=1
+        while [ "$PROMPT_DIRTRIM" -lt 3 ] && [[ $dir == */* ]]; do
+          dir=''${dir%/*}
+          shown=''${dir##*/}/$shown
+          [ "''${#shown}" -gt 32 ] && break
+          PROMPT_DIRTRIM=$((PROMPT_DIRTRIM + 1))
+        done
         case "$TERM" in
           xterm*|rxvt*|foot*) title='\[\e]0;\u@\h: \w\a\]' ;;
         esac
