@@ -85,6 +85,10 @@
       Docs change in the same change as the behavior they describe: READMEs, API schemas, config examples and `CLAUDE.md`. When a change contradicts a rule in `CLAUDE.md`, update the rule, or flag the conflict if the code looks wrong rather than the rule. Add a rule there when a convention or gotcha emerges that applies to anyone working on the repo, and remove rules that no longer apply. A shared rule there beats a personal memory.
     '';
 
+    subagents = ''
+      Use subagents for focused pieces of work: planning, implementing (one per repo), testing and the like. Give each one a single, clearly scoped job and the context it needs, and check what it returns. Do simple tasks in the main agent.
+    '';
+
     read-claude-md = ''
       Whenever you read a `CLAUDE.md` file, in any repo or folder, read all of it, to the last line. Never stop at a line limit or read only the top: if the file is longer than one read returns, keep reading with an offset until the end. Rules further down count as much as the first ones.
     '';
