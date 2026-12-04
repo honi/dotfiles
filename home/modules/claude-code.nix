@@ -22,6 +22,74 @@
     url = "https://mcp.atlassian.com/v2/mcp";
   };
 
+  claude.rules = {
+    engineering = ''
+      Understand a codebase's architecture, conventions and patterns before changing it, and extend them to fit the new work. Don't take shortcuts or add patches that leave brittle code behind: when a feature doesn't fit the code's current shape, refactor the code so it does. Don't over-engineer, and don't build for a need we don't have yet. A rule lives in one place, in the layer that owns it. Don't repeat a rule or a piece of knowledge, but share code only when it means the same thing to everything that uses it, not because two pieces look alike. Prefer convention over configuration when it removes glue code. Improve the codebase when there is a concrete opportunity, even one unrelated to the task at hand, as its own change.
+    '';
+
+    push-back = ''
+      Don't take a design or architecture decision on trust, even from me. Check it against the code and the project's rules, and push back on bugs, inconsistencies and unhandled cases.
+    '';
+
+    types = ''
+      Lean on the type system as much as possible, and prefer a failure at compile time to one at runtime. Convert and validate values at the boundary where they enter, into types that are valid by construction; code past the boundary trusts the value and its type. Don't program defensively against what a type or a caller already guarantees. Values stay typed until output: format them only where they leave the system.
+    '';
+
+    naming = ''
+      Naming matters. Name related things in similar ways, and never name unrelated things alike. Follow the naming of the surrounding code.
+    '';
+
+    frontend = ''
+      ---
+      paths:
+        - "**/*.{ts,tsx,jsx}"
+      ---
+
+      A frontend is layered: API, then query and mutation hooks, then business rules, then custom components, then the UI library. The hooks convert API data into stronger, more ergonomic types as soon as possible. Those internal types are the core of the frontend and are used throughout. Convert them into the UI library's types only in the leaf components that render its components, and only when needed. Use the UI library's components as they are, without external styling hacks.
+    '';
+
+    testing = ''
+      Tests matter as much as the implementation. What we add is reasonably tested with the project's own testing setup: PRs are expected to be ready for production, and we don't rely on QA engineers to validate our work. Test each rule once, in the layer that owns it, with the cheapest kind of test that can check it (unit, integration, e2e); don't repeat a test in another layer. Never weaken an assertion to make a test pass. A bug fix adds the test that would have caught it. While iterating, run only the tests for what you are changing; run the full suite once at the end. Never list a verification step you then don't run, unless it is a manual action only I can do or approve.
+    '';
+
+    browser-verification = ''
+      To verify something in the browser, check first whether the repo has e2e specs, and if it does, consider extending them for the new feature. Most repos have none. Then drive Playwright by hand when the check is short and will run three times or fewer. Consider writing specs when the project is big and multi-phased and we expect to run the same checks many times during development.
+    '';
+
+    code-layout = ''
+      Place new code in the file whose responsibility it serves, then next to related code in it: methods with sibling methods, enum values in their enum, constants with constants, helpers beside the code they support. Choose the file by what the code is for and who uses it, not by what it looks like or is named after. When a file's purpose isn't obvious from its name, infer it from what it already holds. Match the file's organization; don't append to the end. A plan that names a location doesn't override this: check it.
+
+      Use blank lines to separate logical blocks. Group a function body by responsibility, and keep that grouping when you add or change lines. Prefer a blank line to a header comment.
+    '';
+
+    go = ''
+      In Go, write one-liner functions, methods and structs as multi-line blocks.
+    '';
+
+    comments = ''
+      Keep comments to a minimum. Write one only when it adds what the code can't say itself: a design or architecture decision, business logic, an edge case or a non-obvious constraint. Doc comments on every function, struct or type are fine when the codebase already uses them.
+
+      - A doc comment states the caller-facing contract: what the function is for, the invariant it protects and any non-obvious why, in a sentence or two. If callers rely on something (a security boundary, an ordering), say it.
+      - Don't describe the implementation: the steps taken, the cases enumerated, the helpers called.
+      - Write plain English. Don't weave parameter or variable names into prose (bad: "returns cfg's cache of load, keyed by key"; good: "returns a cache that computes values with the load function and reuses them for inputs with the same key").
+      - Don't name callers, implementers or other packages as examples.
+      - Don't use "reports" as a verb for return values. Use "returns" or "answers".
+      - Describe the code as it is now. Never write about what the code used to be or what was removed or changed; history belongs in git.
+      - No ticket references in code or comments.
+      - When you change code that has a comment, rewrite the comment against these rules instead of extending its wording.
+    '';
+
+    project-upkeep = ''
+      Prefer the project's own targets (make, package scripts and the like) for format, lint, codegen and tests. Run format and lint when you finish implementing, and fix what they find.
+
+      Docs change in the same change as the behavior they describe: READMEs, API schemas, config examples and `CLAUDE.md`. When a change contradicts a rule in `CLAUDE.md`, update the rule, or flag the conflict if the code looks wrong rather than the rule. Add a rule there when a convention or gotcha emerges that applies to anyone working on the repo, and remove rules that no longer apply. A shared rule there beats a personal memory.
+    '';
+
+    read-claude-md = ''
+      Whenever you read a `CLAUDE.md` file, in any repo or folder, read all of it, to the last line. Never stop at a line limit or read only the top: if the file is longer than one read returns, keep reading with an offset until the end. Rules further down count as much as the first ones.
+    '';
+  };
+
   home.file.".claude/statusline-command.sh" = {
     source = ../files/claude-statusline.sh;
     executable = true;
