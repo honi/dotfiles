@@ -103,6 +103,8 @@
 
     pr-merge = ''
       When merging a PR, squash-merge it. The commit subject is the PR title with the PR number appended in parentheses, such as `(REP-123) Add confirmation dialog (#123)`, and the body is the PR description.
+
+      Every PR lands in the default branch as its own squashed commit, also one stacked on another PR's branch. Before merging, check the PR's base. If it is another PR's branch and that PR is still open, don't merge: a stack merges from the bottom up. If that PR is already merged, rebase the branch onto the default branch or merge the default branch into it, point the PR at the default branch, and check that its diff holds only its own changes. Then merge.
     '';
 
     pr-body-file = ''
@@ -124,11 +126,12 @@
     1. Understand. Read the tickets or the request, then each repo's `CLAUDE.md` and README. Map the architecture, conventions and patterns the work touches, and find the closest existing feature and how it is built.
     2. Verify. Check every assumption the plan rests on against the code, the schema and the data. What you can't verify becomes an open question, never a guess.
     3. Design. Decide in dependency order: types and data model, then boundaries, then logic, then the surface. Where the work doesn't fit the code's current shape, plan the refactor that makes it fit as its own step, before the feature.
-    4. Improvements. List the concrete improvements to the codebase you found along the way as separate, optional steps.
-    5. Tests. For each behavior, name the one layer that tests it.
-    6. Verification. Include only steps you will run yourself, and mark the ones only I can do or approve.
-    7. Write `PLAN.md` in the project folder: the goal, the verified findings, the decisions with their why, the ordered steps per repo, the tests, the verification and the open questions.
-    8. Review the plan against my rules before finishing: no shortcuts, no over-engineering, nothing built for a need we don't have.
+    4. Branches. List the open PRs in each repo involved and compare what they change with what this work will change. Where they touch different parts of the code, keep the work independent and branch from the default branch. Where they overlap, stack the work on that PR's branch to avoid merge conflicts later. Stacking only sets where the branch starts and what its PR targets while the other PR is open: every PR still lands in the default branch as its own squashed commit.
+    5. Improvements. List the concrete improvements to the codebase you found along the way as separate, optional steps.
+    6. Tests. For each behavior, name the one layer that tests it.
+    7. Verification. Include only steps you will run yourself, and mark the ones only I can do or approve.
+    8. Write `PLAN.md` in the project folder: the goal, the verified findings, the decisions with their why, the base branch per repo, the ordered steps per repo, the tests, the verification and the open questions.
+    9. Review the plan against my rules before finishing: no shortcuts, no over-engineering, nothing built for a need we don't have.
 
     Then stop for my review. Don't create branches or change code.
   '';
