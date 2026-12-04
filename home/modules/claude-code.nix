@@ -88,6 +88,22 @@
     read-claude-md = ''
       Whenever you read a `CLAUDE.md` file, in any repo or folder, read all of it, to the last line. Never stop at a line limit or read only the top: if the file is longer than one read returns, keep reading with an offset until the end. Rules further down count as much as the first ones.
     '';
+
+    commit-messages = ''
+      Write plain imperative commit subjects, such as `Add X` or `Gate Z on flag`. No conventional-commit prefixes (`feat:`, `fix:`, `chore:`).
+    '';
+
+    pr-descriptions = ''
+      Keep PR descriptions short; nobody reads long ones. Start with a one-paragraph plain-English pitch of what was done, with no heading above it. Add "Technical details" only when the change is complex enough to need it (structure, non-obvious decisions, tradeoffs), and "Notes for reviewer" only for things worth flagging. For simple changes the pitch alone is the description. Never add a test plan or a list of changed files.
+    '';
+
+    pr-merge = ''
+      When merging a PR, squash-merge it. The commit subject is the PR title with the PR number appended in parentheses, such as `(REP-123) Add confirmation dialog (#123)`, and the body is the PR description.
+    '';
+
+    pr-body-file = ''
+      Pass PR bodies to `gh` with `--body-file`, never inline with `--body "$(cat <<'EOF' ...)"`. Write the markdown to a scratch file through a quoted heredoc without escaping backticks; escaped ones end up as literal backslashes in the PR.
+    '';
   };
 
   home.file.".claude/statusline-command.sh" = {
