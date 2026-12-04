@@ -5,6 +5,9 @@
 # stays. Objects merge key by key and lists are joined without duplicates.
 # The file is created when missing. Keys removed from `value` stay in the
 # file.
+#
+# sortedLists names the lists to keep sorted, each as the path of keys that
+# leads to it. Every other list keeps its order, with new items at the end.
 {
   config,
   lib,
@@ -23,7 +26,10 @@ let
       else
         $b
       end;
-    merge(.[0]; .[1])
+    reduce $sortedLists[] as $path (
+      merge(.[0]; .[1]);
+      if (getpath($path) | type) == "array" then setpath($path; getpath($path) | sort) else . end
+    )
   '';
 in
 {
@@ -42,6 +48,11 @@ in
             default = { };
             description = "The keys to merge into the file.";
           };
+          sortedLists = lib.mkOption {
+            type = lib.types.listOf (lib.types.listOf lib.types.str);
+            default = [ ];
+            description = "Paths of the lists to keep sorted in the file.";
+          };
         };
       }
     );
@@ -55,7 +66,7 @@ in
         run mkdir -p "$(dirname "$file")"
         [ -s "$file" ] || echo '{}' > "$file"
         tmp="$(mktemp)"
-        ${pkgs.jq}/bin/jq -s -f ${merge} "$file" ${json.generate "${name}.json" entry.value} > "$tmp"
+        ${pkgs.jq}/bin/jq -s --argjson sortedLists ${lib.escapeShellArg (builtins.toJSON entry.sortedLists)} -f ${merge} "$file" ${json.generate "${name}.json" entry.value} > "$tmp"
         run mv "$tmp" "$file"
       ''
     )

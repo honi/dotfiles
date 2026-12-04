@@ -59,6 +59,20 @@ in
     jsonMerge.claude-settings = {
       file = ".claude/settings.json";
       value = cfg.settings;
+      sortedLists = [
+        [
+          "permissions"
+          "allow"
+        ]
+        [
+          "permissions"
+          "ask"
+        ]
+        [
+          "permissions"
+          "deny"
+        ]
+      ];
     };
 
     jsonMerge.claude-mcp = {
