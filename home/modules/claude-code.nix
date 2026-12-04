@@ -110,8 +110,44 @@
     '';
   };
 
+  claude.skills.plan-project = ''
+    ---
+    name: plan-project
+    description: Plan a project or task from the ground up and write the plan to PLAN.md. Use when asked to plan work before implementing it.
+    argument-hint: <what to plan>
+    ---
+
+    Plan this work: $ARGUMENTS
+
+    Decide from the ground up. Verify each decision when you make it, then build on it without re-arguing it. If a later finding contradicts an earlier decision, go back and change that decision; never patch around it.
+
+    1. Understand. Read the tickets or the request, then each repo's `CLAUDE.md` and README. Map the architecture, conventions and patterns the work touches, and find the closest existing feature and how it is built.
+    2. Verify. Check every assumption the plan rests on against the code, the schema and the data. What you can't verify becomes an open question, never a guess.
+    3. Design. Decide in dependency order: types and data model, then boundaries, then logic, then the surface. Where the work doesn't fit the code's current shape, plan the refactor that makes it fit as its own step, before the feature.
+    4. Improvements. List the concrete improvements to the codebase you found along the way as separate, optional steps.
+    5. Tests. For each behavior, name the one layer that tests it.
+    6. Verification. Include only steps you will run yourself, and mark the ones only I can do or approve.
+    7. Write `PLAN.md` in the project folder: the goal, the verified findings, the decisions with their why, the ordered steps per repo, the tests, the verification and the open questions.
+    8. Review the plan against my rules before finishing: no shortcuts, no over-engineering, nothing built for a need we don't have.
+
+    Then stop for my review. Don't create branches or change code.
+  '';
+
   home.file.".claude/statusline-command.sh" = {
     source = ../files/claude-statusline.sh;
     executable = true;
   };
+
+  claude.agents.planner = ''
+    ---
+    name: planner
+    description: Plans a project or task and writes the plan to PLAN.md. Use for planning rounds.
+    disallowedTools: Edit, NotebookEdit
+    skills:
+      - plan-project
+    model: inherit
+    ---
+
+    You plan work; you never implement it. Follow the plan-project skill for the work you are given. The only file you write is `PLAN.md`: don't change code, create branches or commit.
+  '';
 }
