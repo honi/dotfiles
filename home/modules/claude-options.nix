@@ -10,6 +10,12 @@
 #
 # claude.rules.<name>: the text of ~/.claude/rules/<name>.md, a rule Claude
 # Code loads in every session.
+#
+# claude.skills.<name>: the text of ~/.claude/skills/<name>/SKILL.md, a
+# prompt run on demand as /<name>.
+#
+# claude.agents.<name>: the text of ~/.claude/agents/<name>.md, a subagent
+# type Claude Code can delegate work to.
 {
   config,
   lib,
@@ -37,6 +43,16 @@ in
       default = { };
       description = "Rule files, as the text of ~/.claude/rules/<name>.md.";
     };
+    skills = lib.mkOption {
+      type = lib.types.attrsOf lib.types.lines;
+      default = { };
+      description = "Skills, as the text of ~/.claude/skills/<name>/SKILL.md.";
+    };
+    agents = lib.mkOption {
+      type = lib.types.attrsOf lib.types.lines;
+      default = { };
+      description = "Subagent types, as the text of ~/.claude/agents/<name>.md.";
+    };
   };
 
   config = {
@@ -50,8 +66,13 @@ in
       value.mcpServers = cfg.mcpServers;
     };
 
-    home.file = lib.mapAttrs' (
-      name: text: lib.nameValuePair ".claude/rules/${name}.md" { inherit text; }
-    ) cfg.rules;
+    home.file =
+      lib.mapAttrs' (name: text: lib.nameValuePair ".claude/rules/${name}.md" { inherit text; }) cfg.rules
+      // lib.mapAttrs' (
+        name: text: lib.nameValuePair ".claude/skills/${name}/SKILL.md" { inherit text; }
+      ) cfg.skills
+      // lib.mapAttrs' (
+        name: text: lib.nameValuePair ".claude/agents/${name}.md" { inherit text; }
+      ) cfg.agents;
   };
 }
