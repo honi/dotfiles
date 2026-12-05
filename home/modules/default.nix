@@ -11,6 +11,8 @@
     ./dev.nix
     ./direnv.nix
     ./disk-space-check.nix
+    ./foot.nix
+    ./fuzzel.nix
     ./gh.nix
     ./git.nix
     ./glow.nix
@@ -27,6 +29,7 @@
     ./shell.nix
     ./shellcheck.nix
     ./suspend-check.nix
+    ./sway.nix
     ./tableplus.nix
     ./yq.nix
   ];
