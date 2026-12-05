@@ -1,18 +1,13 @@
 # Sway: its config, and a login on the first virtual terminal that starts it.
 # The sway and Xwayland binaries come from the system's packages; Home Manager
-# writes the config and ties the session to sway-session.target.
+# writes the config and ties the session to sway-session.target. Home Manager
+# also installs an Xwayland of its own, which sway never runs: it starts the
+# system's by its full path.
 { config, lib, ... }:
 {
   wayland.windowManager.sway = {
     enable = true;
     package = null;
-
-    # Off only so Home Manager doesn't install a second Xwayland of its own;
-    # the extraConfig line turns it back on with the system's.
-    xwayland = false;
-    extraConfig = ''
-      xwayland enable
-    '';
 
     config = {
       modifier = "Mod4";
