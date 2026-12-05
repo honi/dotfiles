@@ -11,6 +11,9 @@
 # for the clone. GitHub's host key is pinned, so the first connection doesn't
 # have to trust whatever answers.
 #
+# The overlay is checked out on the branch this repo is on, so base and
+# overlay stay on matching branches.
+#
 # The clone's remote stays the SSH URL: later pulls and pushes use your own
 # key, once the overlay's secrets are in place.
 set -euo pipefail
@@ -26,6 +29,9 @@ source "$root/utils/bitwarden.sh"
 github_host_key='github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'
 
 [[ ! -e "$dest" ]] || { echo "$dest already exists" >&2; exit 1; }
+
+branch="$(git -C "$root" branch --show-current)"
+[[ -n "$branch" ]] || { echo "$root isn't on a branch" >&2; exit 1; }
 
 read -r -p "Overlay GitHub repository (OWNER/REPO): " slug
 [[ "$slug" =~ ^[A-Za-z0-9-]+/([A-Za-z0-9_.-]+)$ ]] \
@@ -44,11 +50,11 @@ printf '\n' >> "$tmp/key"
 printf '%s\n' "$github_host_key" > "$tmp/known_hosts"
 
 GIT_SSH_COMMAND="ssh -i $tmp/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$tmp/known_hosts -o StrictHostKeyChecking=yes" \
-  git clone "$url" "$dest"
+  git clone --branch "$branch" "$url" "$dest"
 
 cat <<EOF
 
-Installed $repo in $dest. Next:
+Installed $repo ($branch) in $dest. Next:
   $root/system/setup.sh
   $root/home/setup.sh
   $root/secrets/setup.sh
