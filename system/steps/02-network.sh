@@ -17,7 +17,11 @@
 # and it announces this machine's name to all of them.
 #
 # Nothing is restarted here, so an SSH session over Ethernet stays up; the
-# handovers happen at the next reboot.
+# handovers happen at the next reboot. Until then names don't resolve:
+# /etc/resolv.conf already points at resolved's stub, but resolved only gets
+# DNS servers once NetworkManager manages the interface. So the run stops at
+# the end of this step until the reboot, rather than letting later steps fail
+# their downloads.
 
 apt_install network-manager
 
@@ -48,3 +52,6 @@ verify "resolv.conf points at the resolved stub" \
   test "$(readlink -f /etc/resolv.conf)" = /run/systemd/resolve/stub-resolv.conf
 verify "LLMNR is off in the resolver's configuration" \
   bash -c "systemd-analyze cat-config systemd/resolved.conf | grep -qx 'LLMNR=no'"
+
+getenv hosts deb.debian.org >/dev/null \
+  || fail "names don't resolve until NetworkManager manages the interface: reboot, then run the setup again"
