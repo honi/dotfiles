@@ -58,5 +58,5 @@ verify "resolv.conf points at the resolved stub" \
 verify "LLMNR is off in the resolver's configuration" \
   bash -c "systemd-analyze cat-config systemd/resolved.conf | grep -qx 'LLMNR=no'"
 
-getenv hosts deb.debian.org >/dev/null \
+getent hosts deb.debian.org >/dev/null \
   || fail "names don't resolve until NetworkManager manages the interface: reboot, then run the setup again"
