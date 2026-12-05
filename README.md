@@ -1,6 +1,6 @@
 # dotfiles
 
-Debian 13 with Regolith (Sway, Dracula) on a Framework Laptop 13 Pro (Intel Panther Lake).
+Debian 13 on a Framework Laptop 13 Pro (Intel Panther Lake).
 
 - **base**: this repo. The whole base install, and a working system on its own.
 - **overlay**: a private repository that installs on top of base.

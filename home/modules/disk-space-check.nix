@@ -3,8 +3,7 @@
 # An hourly systemd user timer runs a script that checks every local disk
 # filesystem (df --local, minus RAM-backed and virtual ones) and sends a
 # critical desktop notification for each one past the threshold (75% by
-# default, THRESHOLD=<n> to override). Notifications show in Regolith's
-# counter on the bar; Super+N lists them.
+# default, THRESHOLD=<n> to override).
 #
 # The timer: first run 5 minutes after boot, then 1 hour after each run.
 # Home Manager writes the units to ~/.config/systemd/user and enables the

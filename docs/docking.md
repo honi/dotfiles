@@ -4,7 +4,7 @@ Dell U3225QE (Thunderbolt 4 hub), wired keyboard, Logitech M720 on its Unifying 
 
 ## Mouse
 
-M720 channels: 1 is the Unifying receiver (one receiver serves every OS); 2 and 3 are free for Bluetooth to other machines. If the receiver doesn't know the mouse, pair it in Solaar (run `solaar` by hand, then Pair new device); it doesn't start with the session.
+M720 channels: 1 is the Unifying receiver (one receiver serves every OS); 2 and 3 are free for Bluetooth to other machines. If the receiver doesn't know the mouse, pair it in Solaar (run `solaar`, then Pair new device).
 
 ## Ports
 
@@ -18,4 +18,4 @@ A short passive Thunderbolt 4 cable (under 0.8 m) works well. Other cables can b
 
 ## BIOS
 
-Set a battery charge limit (for example 80%): docked on AC, the laptop never suspends on idle.
+Set a battery charge limit (for example 80%) for a laptop that stays docked on AC.

@@ -196,12 +196,6 @@ installed_from() {
 
 in_group() { id -nG "$1" | tr ' ' '\n' | grep -x "$2" >/dev/null; }
 
-# pam_password_only FILE: FILE doesn't pull in common-auth (which asks for the
-# fingerprint) and checks the password with pam_unix.
-pam_password_only() {
-  ! grep -qE '^@include[[:space:]]+common-auth|pam_fprintd' "$1" && grep -qE '^auth.*pam_unix\.so' "$1"
-}
-
 # apt -------------------------------------------------------------------------
 
 apt_update() { apt-get update -q; }

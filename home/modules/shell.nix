@@ -80,11 +80,9 @@
   home.sessionVariables.LC_COLLATE = "C";
 
   # Nix-installed programs (Home Manager's profile) and user scripts, added
-  # by every login shell. Not home.sessionPath: greetd sources ~/.profile
-  # before the session, then gnome-session starts a second login shell whose
-  # /etc/profile resets PATH, and Home Manager's session variables file
-  # (guarded to run once) would skip re-adding them. Terminals inherit PATH
-  # from the session.
+  # by every login shell. Not home.sessionPath: a second login shell in the
+  # same session resets PATH in /etc/profile, and Home Manager's session
+  # variables file (guarded to run once) would skip re-adding them.
   programs.bash.profileExtra = ''
     for dir in "$HOME/.local/bin" "$HOME/.nix-profile/bin"; do
       case ":$PATH:" in
@@ -95,13 +93,11 @@
     export PATH
   '';
 
-  # The same for the systemd user manager (environment.d), so the Sway
-  # session, the programs it starts and user services find Nix programs by
-  # name. Read at login.
+  # The same for the systemd user manager (environment.d), so user services
+  # and the programs they start find Nix programs by name. Read at login.
   systemd.user.sessionVariables.PATH = "$HOME/.nix-profile/bin:$PATH";
 
-  # Likewise for desktop entries, so the app launcher lists Nix-installed
-  # apps. Spelled out with the Debian defaults because XDG_DATA_DIRS is unset
+  # Likewise for desktop entries, so app launchers list Nix-installed apps. Spelled out with the Debian defaults because XDG_DATA_DIRS is unset
   # in environment.d.
   systemd.user.sessionVariables.XDG_DATA_DIRS = "$HOME/.nix-profile/share:/usr/local/share:/usr/share";
 }

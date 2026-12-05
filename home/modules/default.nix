@@ -2,8 +2,6 @@
 { ... }:
 {
   imports = [
-    ./appearance.nix
-    ./autostart.nix
     ./bitwarden-cli.nix
     ./bluetooth.nix
     ./chromium-trust.nix
@@ -11,40 +9,26 @@
     ./claude-options.nix
     ./cx.nix
     ./dev.nix
-    ./dim-inactive.nix
     ./direnv.nix
     ./disk-space-check.nix
-    ./display.nix
     ./gh.nix
     ./git.nix
     ./glow.nix
     ./gnumake.nix
-    ./idle.nix
     ./jq.nix
     ./json-merge.nix
-    ./kbd-backlight.nix
-    ./keyboard.nix
     ./lazygit.nix
-    ./lock-screen.nix
     ./microphone.nix
     ./neovim.nix
-    ./night-light.nix
     ./nix.nix
     ./playwright-cli.nix
     ./review.nix
     ./ripgrep.nix
-    ./screenshots.nix
-    ./session.nix
     ./shell.nix
     ./shellcheck.nix
-    ./status-bar.nix
     ./suspend-check.nix
     ./tableplus.nix
-    ./terminal.nix
-    ./theme.nix
-    ./xresources.nix
     ./yq.nix
-    ./zoom.nix
   ];
 
   home.username = "jb";

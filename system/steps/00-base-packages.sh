@@ -11,6 +11,6 @@ apt_install \
   iotop \
   tree \
   rsync \
-  wev
+  libnotify-bin
 
-verify_installed wget gpg ca-certificates bind9-dnsutils htop btop iotop tree rsync wev
+verify_installed wget gpg ca-certificates bind9-dnsutils htop btop iotop tree rsync libnotify-bin
