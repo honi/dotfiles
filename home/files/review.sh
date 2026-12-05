@@ -1,40 +1,29 @@
 #!/usr/bin/env bash
 #
-# Review the uncommitted changes of a repository, then have Claude Code
-# address the comments.
+# Review changes of a repository, then have Claude Code address the comments.
 #
 #   review    from anywhere inside a git repository
 #
-# tuicr opens on every uncommitted change: staged, unstaged and untracked.
-# Write the comments before quitting (:wq, or :w then :q). Nothing has to be
-# exported: tuicr keeps them in a review session, announces that session's
-# name on stderr, and the comments are read from it once tuicr exits. Quitting
-# with no comments ends the run.
+# tuicr opens on its selection screen: pick the unstaged changes, the staged
+# ones, a commit, or a range of commits (space on the first and the last),
+# then confirm with enter. Write the comments before quitting (:wq, or :w then
+# :q). Nothing has to be exported: tuicr keeps them in a review session, one
+# per selection, and the comments are read from every session saved during
+# the run once tuicr exits. Quitting with no comments ends the run.
 #
-# Claude then runs once, without a prompt to answer: it checks every comment
-# against the code (reproducing a reported bug, confirming a requested action
-# applies), edits the working tree, and exits. It never stages or commits.
-# Only the tools in $tools are approved on top of the permissions already
-# configured; anything else that would ask is denied.
+# The comments of all those sessions then go to Claude through cx, which runs
+# it once with a short list of approved tools and shows its progress. Claude checks
+# every comment against the code (reproducing a reported bug, confirming a
+# requested action applies) and edits the working tree, also when the
+# comments are about commits. It never stages or commits.
 #
-# While Claude works, its reasoning and each tool it uses are printed as they
-# happen. Its closing message is held back from that and rendered with glow at
-# the end.
-#
-# The session is cleared when Claude succeeds, so the next review starts
-# empty. When Claude fails the comments stay, and the next run picks them up.
+# The sessions are cleared when Claude succeeds, so the next review of the
+# same selection starts empty. When Claude fails the comments stay: open the
+# selection again and save it (:w) to hand them over once more.
 
 set -euo pipefail
 
-export PATH="@tuicr@/bin:@jq@/bin:@glow@/bin:$PATH"
-
-# Reading and editing files, read-only git, and the commands that check a
-# change: format, build, lint and test.
-tools=(
-  Read Glob Grep Edit Write
-  "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)"
-  "Bash(gofmt:*)" "Bash(go build:*)" "Bash(go vet:*)" "Bash(go test:*)" "Bash(golangci-lint:*)"
-)
+export PATH="@tuicr@/bin:@jq@/bin:$PATH"
 
 fail() {
   echo "review: $*" >&2
@@ -46,42 +35,73 @@ top=$(git rev-parse --show-toplevel 2> /dev/null) || fail "not inside a git repo
 cd "$top"
 
 log=$(mktemp)
-stream=$(mktemp)
-trap 'rm -f "$log" "$stream"' EXIT
+# sessions saved during the run are the ones newer than this file
+mark=$(mktemp)
+trap 'rm -f "$log" "$mark"' EXIT
 
 status=0
-tuicr --working-tree --no-update-check 2> "$log" || status=$?
-slug=$(sed -n 's/^tuicr-session: //p' "$log" | tail -n 1)
+tuicr --no-update-check 2> "$log" || status=$?
+# the session tuicr announces is the one it starts on, not the one selected
 grep -v '^tuicr-session: ' "$log" >&2 || true
 ((status == 0)) || exit "$status"
-[[ -n $slug ]] || fail "tuicr did not announce a review session"
 
-# tuicr removes a session that ends with no comments and no reviewed files
-comments=$(tuicr review comments --session "$slug" 2> /dev/null) || comments='[]'
-count=$(jq length <<< "$comments")
+# What a session covers and what its line numbers refer to: the paragraph
+# that goes above its comments.
+scope() {
+  local source commits now old
+  source=$(jq -r '.diff_source' "$1")
+  commits=$(jq -r '.commit_range // [] | .[]' "$1")
+  [[ -z $commits ]] || commits=$(xargs git log --no-walk --format='  %h %s' <<< "$commits")
+  now="Line numbers are those of the file as it is now, unless marked as removed lines."
+  old="Line numbers are those of the file as of the newest of these commits, unless
+marked as removed lines. The file may have changed since: find the code a
+comment is about by what it says, and make the change in the working tree."
+  case "$source" in
+    working_tree) echo "The uncommitted changes (staged, unstaged and untracked). $now" ;;
+    staged) echo "The staged changes. $now" ;;
+    unstaged) echo "The unstaged changes, untracked files included. $now" ;;
+    staged_and_unstaged) echo "The staged and unstaged changes. $now" ;;
+    commit_range) printf 'These commits:\n\n%s\n\n%s\n' "$commits" "$old" ;;
+    working_tree_and_commits | staged_unstaged_and_commits)
+      printf 'The uncommitted changes, together with these commits:\n\n%s\n\n%s\n' "$commits" "$old"
+      ;;
+    *) fail "don't know how to describe a review of '$source'" ;;
+  esac
+}
+
+mapfile -t sessions < <(tuicr review list | jq -r '.[] | select(.kind == "local" and .comment_count > 0) | [.slug, .path] | @tsv')
+slugs=()
+sections=""
+count=0
+for session in "${sessions[@]}"; do
+  IFS=$'\t' read -r slug file <<< "$session"
+  [[ $file -nt $mark ]] || continue
+  comments=$(tuicr review comments --session "$slug")
+  # numbered across sessions, so Claude's closing lines can refer to them
+  list=$(jq -r --argjson offset "$count" '
+    to_entries[]
+    | .value as $c
+    | "\(.key + 1 + $offset). "
+      + (if $c.path then "`\($c.location)`" else "(whole review)" end)
+      + (if $c.side == "old" then " (removed lines)" else "" end)
+      + (if $c.comment_type != "none" then " [\($c.comment_type)]" else "" end)
+      + " - \($c.content)"
+  ' <<< "$comments")
+  sections+="$(scope "$file")"$'\n\n'"$list"$'\n\n'
+  slugs+=("$slug")
+  count=$((count + $(jq length <<< "$comments")))
+done
+
 if ((count == 0)); then
   echo "review: no comments"
   exit 0
 fi
 
-list=$(jq -r '
-  to_entries[]
-  | .value as $c
-  | "\(.key + 1). "
-    + (if $c.path then "`\($c.location)`" else "(whole review)" end)
-    + (if $c.side == "old" then " (removed lines)" else "" end)
-    + (if $c.comment_type != "none" then " [\($c.comment_type)]" else "" end)
-    + " - \($c.content)"
-' <<< "$comments")
+prompt="I reviewed changes in this repository and left the comments below, under
+what each group of them is about. Each comment names the file and the lines it
+refers to.
 
-prompt="I reviewed the uncommitted changes in this repository (staged, unstaged and
-untracked) and left the comments below. Each one names the file and the lines
-it is about; line numbers are those of the file as it is now, unless marked as
-removed lines.
-
-$list
-
-Work through them like this:
+${sections}Work through them like this:
 
 1. Identify what each comment asks for: a bug to fix, a change to make, or a
    question to answer. Read the code it points at and the surrounding diff.
@@ -95,48 +115,12 @@ Work through them like this:
 Don't stage, commit or push. Finish with one line per comment, by number: what
 you confirmed and what you changed, or why you left it alone."
 
-dim="" reset=""
-if [[ -t 1 ]]; then
-  dim=$'\e[2m' reset=$'\e[0m'
-fi
-
 echo "review: handing $count comment(s) to Claude"
 echo
-echo "$list"
-echo
+echo "${sections%$'\n'}"
 
-# Claude's events, one JSON object per line, as progress lines: its thinking
-# and text, and one line per tool call. A text is printed when the next event
-# of Claude's arrives, so the last one, which is the result, never is.
-# shellcheck disable=SC2016
-progress='
-  def tool:
-    "\($dim)→ \(.name) "
-    + ((.input | .description // .file_path // .path // .pattern // .command // .prompt // "")
-       | tostring | ltrimstr($top) | split("\n")[0])
-    + $reset;
-  foreach inputs as $e ({};
-    if $e.type == "assistant" then
-      .out = (if .text then [.text, ""] else [] end)
-      | .text = null
-      | reduce $e.message.content[] as $b (.;
-          if $b.type == "text" then .text = $b.text
-          elif $b.type == "thinking" and (($b.thinking // "") != "") then
-            .out += ["\($dim)\($b.thinking)\($reset)", ""]
-          elif $b.type == "tool_use" then .out += [$b | tool]
-          else . end)
-    else .out = [] end;
-    .out[])
-'
+cx <<< "$prompt"
 
-claude -p --verbose --output-format stream-json --allowedTools "$(IFS=,; echo "${tools[*]}")" <<< "$prompt" \
-  | tee "$stream" \
-  | jq --unbuffered -nr --arg top "$top/" --arg dim "$dim" --arg reset "$reset" "$progress"
-
-result=$(jq -sr 'map(select(.type == "result")) | last // {} | if .is_error == false then .result else empty end' "$stream")
-[[ -n $result ]] || fail "Claude did not finish: $(jq -sr 'map(select(.type == "result")) | last | .result // .subtype // "no result"' "$stream")"
-
-echo
-glow - <<< "$result"
-
-tuicr review clear --session "$slug" > /dev/null
+for slug in "${slugs[@]}"; do
+  tuicr review clear --session "$slug" > /dev/null
+done
