@@ -1,10 +1,10 @@
 # Home Manager configuration: the home layer, as a library for overlays.
 #
 # flake.lock pins nixpkgs, nixpkgs-unstable (passed to modules as pkgs-unstable,
-# for the few packages that must be current) and Home Manager. An overlay's own
+# for the few packages that must be current), Home Manager and Stylix. An overlay's own
 # flake takes this flake as an input and builds its configuration with
 # lib.mkHome, so its flake.lock pins the exact base commit, and through it
-# these same nixpkgs and Home Manager.
+# these same nixpkgs, Home Manager and Stylix.
 #
 # Outputs:
 #   lib.mkHome MODULES          a configuration: the base modules, then MODULES
@@ -22,6 +22,10 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    stylix = {
+      url = "github:nix-community/stylix/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -29,6 +33,7 @@
       nixpkgs,
       nixpkgs-unstable,
       home-manager,
+      stylix,
       ...
     }:
     let
@@ -41,7 +46,11 @@
         home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           extraSpecialArgs = { inherit pkgs-unstable; };
-          modules = [ ./modules ] ++ modules;
+          modules = [
+            stylix.homeModules.stylix
+            ./modules
+          ]
+          ++ modules;
         };
 
       homeConfigurations.base = mkHome [ ];

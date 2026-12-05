@@ -28,6 +28,7 @@
     ./ripgrep.nix
     ./shell.nix
     ./shellcheck.nix
+    ./stylix.nix
     ./suspend-check.nix
     ./sway.nix
     ./tableplus.nix
