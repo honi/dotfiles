@@ -9,6 +9,7 @@
     ./chromium-trust.nix
     ./claude-code.nix
     ./claude-options.nix
+    ./cx.nix
     ./dev.nix
     ./dim-inactive.nix
     ./direnv.nix
