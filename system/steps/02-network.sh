@@ -1,5 +1,9 @@
 # NetworkManager for Wi-Fi and Ethernet.
 #
+# wpasupplicant does the Wi-Fi authentication and wireless-regdb holds the
+# radio's regulatory limits; NetworkManager can't use Wi-Fi without them.
+# polkitd lets the user manage connections without sudo.
+#
 # NetworkManager manages every interface that isn't listed in
 # /etc/network/interfaces (ifupdown's file). The Debian installer lists the
 # network adapter used during install there (for example the Ethernet
@@ -12,9 +16,10 @@
 # network interface, so a VPN can answer for its own domains while everything
 # else keeps using the normal resolver. NetworkManager and VPN clients register
 # their DNS with it, and /etc/resolv.conf points at its local stub. Debian
-# ships it as a separate package. LLMNR, which asks the whole local network to
-# resolve a name DNS couldn't, is off: any device on the network can answer it,
-# and it announces this machine's name to all of them.
+# ships it as a separate package. libnss-resolve lets programs query it
+# directly instead of through the stub. LLMNR, which asks the whole local
+# network to resolve a name DNS couldn't, is off: any device on the network can
+# answer it, and it announces this machine's name to all of them.
 #
 # Nothing is restarted here, so an SSH session over Ethernet stays up; the
 # handovers happen at the next reboot. Until then names don't resolve:
@@ -23,10 +28,10 @@
 # the end of this step until the reboot, rather than letting later steps fail
 # their downloads.
 
-apt_install network-manager
+apt_install network-manager wpasupplicant wireless-regdb polkitd
 
 if ! is_installed systemd-resolved; then needs_reboot "DNS moves to systemd-resolved"; fi
-apt_install systemd-resolved
+apt_install systemd-resolved libnss-resolve
 put_file /etc/systemd/resolved.conf.d/no-llmnr.conf
 if [[ $CHANGED -eq 1 ]]; then needs_reboot "systemd-resolved stops using LLMNR"; fi
 
@@ -44,7 +49,7 @@ only_loopback_in_ifupdown() {
   [[ -z "$others" ]] || { printf '%s\n' "$others" >&2; return 1; }
 }
 
-verify_installed network-manager systemd-resolved
+verify_installed network-manager wpasupplicant wireless-regdb polkitd systemd-resolved libnss-resolve
 verify "NetworkManager enabled" systemctl is-enabled NetworkManager
 verify "ifupdown only manages loopback" only_loopback_in_ifupdown
 verify "systemd-resolved enabled" systemctl is-enabled systemd-resolved

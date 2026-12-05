@@ -36,7 +36,7 @@ mesa=(
 
 # install (not apt_install): also upgrades Mesa packages that are already
 # installed from trixie, so all of them end up on the same version.
-apt-get install -y -q "${mesa[@]}" mesa-utils
+apt-get install -y -q --no-install-recommends "${mesa[@]}" mesa-utils
 
 # Every installed package built from src:mesa (including ones pulled in as
 # dependencies) has the same version, and it's new enough for Xe3.

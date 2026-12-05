@@ -200,7 +200,8 @@ in_group() { id -nG "$1" | tr ' ' '\n' | grep -x "$2" >/dev/null; }
 
 apt_update() { apt-get update -q; }
 
-# Install packages that are missing. Installed ones are left as they are;
+# Install packages that are missing, without their recommended packages:
+# a step names every package it wants. Installed ones are left as they are;
 # the upgrade at the end of the run updates them.
 apt_install() {
   local missing=() pkg
@@ -209,17 +210,26 @@ apt_install() {
   done
   if [[ ${#missing[@]} -gt 0 ]]; then
     log "installing: ${missing[*]}"
-    apt-get install -y -q "${missing[@]}"
+    apt-get install -y -q --no-install-recommends "${missing[@]}"
   else
     log "already installed: $*"
   fi
 }
 
-# Install (or upgrade to) the trixie-backports version of packages.
-# -t makes backports the preferred source for this one command only.
+# Install (or upgrade to) the trixie-backports version of packages, without
+# their recommended packages. -t makes backports the preferred source for
+# this one command only.
 apt_install_backports() {
   log "installing from trixie-backports: $*"
-  apt-get install -y -q -t trixie-backports "$@"
+  apt-get install -y -q -t trixie-backports --no-install-recommends "$@"
+}
+
+# Install a downloaded .deb through apt, so its dependencies come along,
+# without its recommended packages. apt reads local packages as its _apt
+# user, so the file must be readable by it.
+apt_install_deb() {
+  log "installing: ${1##*/}"
+  apt-get install -y -q --no-install-recommends "$1"
 }
 
 # files -----------------------------------------------------------------------

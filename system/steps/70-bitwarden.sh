@@ -49,7 +49,7 @@ else
   fi
   log "verified: $asset matches $digest"
   chmod 0644 "$tmp/$asset"
-  apt-get install -y -q "$tmp/$asset"
+  apt_install_deb "$tmp/$asset"
   rm -rf "$tmp"
 fi
 

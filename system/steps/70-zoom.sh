@@ -21,7 +21,7 @@ if [[ "$installed" == "$latest" ]]; then
 else
   log "installing zoom $latest${installed:+ (was $installed)}"
   wget -qO /tmp/zoom_amd64.deb "$location"
-  apt-get install -y -q /tmp/zoom_amd64.deb
+  apt_install_deb /tmp/zoom_amd64.deb
   rm -f /tmp/zoom_amd64.deb
 fi
 
